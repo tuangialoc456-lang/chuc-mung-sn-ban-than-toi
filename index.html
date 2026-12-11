@@ -2,18 +2,23 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#121324" />
   <title>Chúc Mừng Sinh Nhật Nguyễn Minh Tâm! 🎂</title>
   <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: #121324;
+    }
     body {
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
       align-items: center;
-      /* Tự động ưu tiên: video bg.mp4 -> ảnh động bg.gif -> ảnh tĩnh bg.jpg */
+      /* Dự phòng nếu điện thoại chặn video: tự lấy bg.gif -> bg.jpg */
       background:
         url("bg.gif") center / cover no-repeat fixed,
         url("bg.jpg") center / cover no-repeat fixed,
@@ -25,22 +30,34 @@
       padding: 20px;
     }
 
-    /* Video nền động (Live Wallpaper) */
+    /* Video nền động trên máy tính */
     #bg-video {
       position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
       object-fit: cover;
+      object-position: center center;
       z-index: -2;
       pointer-events: none;
     }
 
-    /* Lớp phủ cực nhẹ để giữ nguyên độ nét của Raiden Shogun mà chữ vẫn nổi */
+    /* Căn lại điểm lấy nét trên màn hình dọc điện thoại để không cắt mất mặt Raiden Shogun */
+    @media (max-width: 768px) {
+      body {
+        background-position: 68% center;
+      }
+      #bg-video {
+        object-position: 68% center;
+      }
+    }
+
+    /* Lớp phủ cực nhẹ để giữ độ nét nền mà chữ vẫn nổi */
     #bg-overlay {
       position: fixed;
       inset: 0;
-      background: linear-gradient(rgba(10, 12, 24, 0.2), rgba(16, 14, 32, 0.32));
+      background: linear-gradient(rgba(10, 12, 24, 0.2), rgba(16, 14, 32, 0.34));
       z-index: -1;
       pointer-events: none;
     }
@@ -49,7 +66,7 @@
     #music-toggle {
       display: none;
       position: fixed;
-      top: 18px;
+      top: max(18px, env(safe-area-inset-top));
       right: 18px;
       width: 44px;
       height: 44px;
@@ -70,7 +87,7 @@
       background: rgba(255, 117, 143, 0.45);
     }
 
-    /* Màn hình 1: Hộp quà mở đầu nổi trực tiếp trên nền */
+    /* Màn hình 1: Hộp quà mở đầu */
     #intro-screen {
       text-align: center;
       cursor: pointer;
@@ -92,7 +109,7 @@
       text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 18px rgba(0, 0, 0, 0.85);
     }
 
-    /* Khung bố cục trong suốt hoàn toàn để không che nền Raiden Shogun */
+    /* Khung bố cục trong suốt hoàn toàn */
     .glass-card {
       display: none;
       max-width: 560px;
@@ -235,7 +252,7 @@
       margin: 18px auto 0;
     }
 
-    /* Màn hình 3: Mini-game 6 hộp quà nổi trực tiếp trên nền */
+    /* Màn hình 3: Mini-game 6 hộp quà */
     .game-subtitle {
       font-size: 1.02rem;
       font-weight: 700;
@@ -257,7 +274,6 @@
       }
     }
 
-    /* Các ô quà trong suốt nhẹ để vẫn nhìn xuyên thấy Raiden Shogun phía sau */
     .gift-item {
       background: rgba(16, 18, 34, 0.36);
       backdrop-filter: blur(4px);
@@ -382,7 +398,7 @@
       transform: translateY(-1px);
     }
 
-    /* Popup Modal phóng to phần quà nổi trước màn hình */
+    /* Popup Modal phóng to phần quà */
     #prize-modal {
       display: none;
       position: fixed;
@@ -490,13 +506,21 @@
 </head>
 <body>
 
-  <!-- Video nền động (nếu có file "bg.mp4" trong cùng thư mục sẽ tự chạy) -->
-  <video id="bg-video" autoplay loop muted playsinline>
-    <source src="bg.mp4" type="video/mp4" onerror="this.parentElement.style.display='none'">
-  </video>
+  <!-- Video nền động -->
+  <video
+    id="bg-video"
+    src="bg.mp4"
+    poster="bg.jpg"
+    autoplay
+    loop
+    muted
+    playsinline
+    webkit-playsinline
+    preload="auto"
+    onerror="this.style.display='none'"
+  ></video>
   <div id="bg-overlay"></div>
 
-  <!-- Tùy chọn: Bỏ file "nhac.mp3" vào cùng thư mục nếu muốn dùng bài hát riêng -->
   <audio id="bg-music" src="nhac.mp3" loop preload="auto"></audio>
 
   <button id="music-toggle" title="Bật / Tắt nhạc">🔊</button>
@@ -507,9 +531,8 @@
     <p class="tap-hint">Có một bí mật nhỏ dành cho Tâm... Nhấn để mở!</p>
   </div>
 
-  <!-- Màn hình 2: Thiệp chúc mừng nổi trực tiếp trên màn hình -->
+  <!-- Màn hình 2: Thiệp chúc mừng -->
   <div id="card-screen" class="glass-card">
-    <!-- Bỏ file ảnh "avt.jpg" vào cùng thư mục với index.html -->
     <img 
       class="avatar" 
       src="avt.jpg" 
@@ -532,7 +555,7 @@
     <button id="start-game-btn" class="primary-btn gold-btn">Cậu có muốn chơi mini-game nhận quà không? 🎮</button>
   </div>
 
-  <!-- Màn hình 3: Mini-game 6 hộp quà nổi trực tiếp trên màn hình -->
+  <!-- Màn hình 3: Mini-game 6 hộp quà -->
   <div id="game-screen" class="glass-card">
     <h1>Chọn Quà Sinh Nhật 🎁</h1>
     <p class="game-subtitle" id="game-subtitle">Tâm chọn thử 1 trong 6 hộp dưới đây xem vận may tới đâu nhé!</p>
@@ -567,7 +590,18 @@
   </div>
 
   <script>
-    // Hàm tạo ảnh thẻ mẫu tự động cho từng phần quà
+    const bgVideo = document.getElementById('bg-video');
+    function ensureBgVideoPlays() {
+      if (!bgVideo || bgVideo.style.display === 'none') return;
+      bgVideo.muted = true;
+      const playPromise = bgVideo.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    }
+    document.addEventListener('touchstart', ensureBgVideoPlays, { once: true, passive: true });
+    document.addEventListener('click', ensureBgVideoPlays, { once: true });
+
     function makeSampleCard(bg1, bg2, icon, badge) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
         <defs>
@@ -585,13 +619,11 @@
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
-    // Nội dung lời chúc
     const birthdayMessage = 
       "Chúc mừng sinh nhật Nguyễn Minh Tâm! 🎉\n" +
       "Mong rằng mọi dự định của Tâm trong năm nay đều suôn sẻ, luôn vui vẻ, nhiều sức khỏe và gặp thật nhiều may mắn.\n" +
       "Nhắm mắt lại, ước một điều thật xịn rồi thổi nến đi nào!";
 
-    // Danh sách 6 phần quà & ảnh tương ứng (qua1.jpg -> qua6.jpg)
     const baseGiftRewards = [
       {
         text: "1 Thẻ Tháng Genshin Impact 🌙",
@@ -904,6 +936,7 @@
     }
 
     introScreen.addEventListener('click', () => {
+      ensureBgVideoPlays();
       introScreen.style.display = 'none';
       cardScreen.style.display = 'block';
       startMusic();
