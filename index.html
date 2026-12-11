@@ -9,12 +9,12 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
+    html {
+      min-height: 100%;
       background-color: #121324;
     }
     body {
       min-height: 100vh;
-      min-height: 100dvh;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -23,49 +23,58 @@
       overflow-x: hidden;
       overflow-y: auto;
       padding: 20px;
+      position: relative;
+      /* Gắn thẳng ảnh tĩnh bg.jpg vào body để Messenger/iOS luôn hiển thị full màn hình */
+      background-color: #121324;
+      background-image:
+        linear-gradient(rgba(10, 12, 24, 0.24), rgba(16, 14, 32, 0.38)),
+        url("bg.jpg");
+      background-position: center center;
+      background-size: cover;
+      background-repeat: no-repeat;
     }
 
-    /* Ảnh nền tĩnh bg.jpg luôn nằm sẵn bên dưới để Messenger / iPhone Low Power Mode không bao giờ bị đen màn hình */
-    #bg-static {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      object-fit: cover;
-      object-position: center center;
-      z-index: -3;
-      pointer-events: none;
-    }
-
-    /* Video nền động bg.mp4 */
+    /* Video nền động bg.mp4 phủ toàn màn hình khi đủ pin */
     #bg-video {
       position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
       object-fit: cover;
       object-position: center center;
-      z-index: -2;
+      z-index: 0;
       pointer-events: none;
     }
 
     /* Căn lại điểm lấy nét trên màn hình dọc điện thoại để bắt trọn mặt Raiden Shogun */
     @media (max-width: 768px) {
-      #bg-static,
+      body {
+        background-position: 65% center;
+      }
       #bg-video {
         object-position: 65% center;
       }
     }
 
-    /* Lớp phủ mờ nhẹ giúp chữ luôn nổi bật */
+    /* Lớp phủ mờ nhẹ trên video để chữ luôn nổi */
     #bg-overlay {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
       background: linear-gradient(rgba(10, 12, 24, 0.22), rgba(16, 14, 32, 0.36));
-      z-index: -1;
+      z-index: 1;
       pointer-events: none;
+    }
+
+    /* Đẩy toàn bộ nội dung nổi lên trên lớp nền và video */
+    #intro-screen,
+    .glass-card,
+    #music-toggle {
+      position: relative;
+      z-index: 10;
     }
 
     /* Nút bật/tắt nhạc góc trên */
@@ -512,10 +521,7 @@
 </head>
 <body>
 
-  <!-- Ảnh tĩnh bg.jpg đang có trên repo của cậu -->
-  <img id="bg-static" src="bg.jpg" alt="" onerror="this.style.display='none'" />
-
-  <!-- Video nền động bg.mp4 đang có trên repo của cậu -->
+  <!-- Video nền động bg.mp4 (tự xóa hoàn toàn nếu iPhone bật chế độ yếu pin / Messenger chặn video) -->
   <video
     id="bg-video"
     src="bg.mp4"
@@ -525,7 +531,6 @@
     playsinline
     webkit-playsinline
     preload="auto"
-    onerror="this.style.display='none'"
   ></video>
   <div id="bg-overlay"></div>
 
@@ -599,17 +604,33 @@
 
   <script>
     const bgVideo = document.getElementById('bg-video');
+    const bgOverlay = document.getElementById('bg-overlay');
+
+    function fallbackToStaticBg() {
+      if (bgVideo) bgVideo.remove();
+      if (bgOverlay) bgOverlay.remove();
+    }
+
+    if (bgVideo) {
+      bgVideo.addEventListener('error', fallbackToStaticBg);
+    }
+
     function ensureBgVideoPlays() {
-      if (!bgVideo || bgVideo.style.display === 'none') return;
+      if (!bgVideo || !document.body.contains(bgVideo)) return;
       bgVideo.muted = true;
       const playPromise = bgVideo.play();
       if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          // Nếu trình duyệt trong app chặn phát video (như Messenger/Low Power Mode), tự ẩn video để lộ ảnh bg.jpg sắc nét bên dưới
-          bgVideo.style.display = 'none';
-        });
+        playPromise.catch(fallbackToStaticBg);
       }
     }
+
+    // Nếu sau 1.2 giây video vẫn bị đóng băng (do bật Low Power Mode trên iPhone), tự xóa video để hiện ảnh tĩnh bg.jpg
+    setTimeout(() => {
+      if (bgVideo && document.body.contains(bgVideo) && bgVideo.paused) {
+        fallbackToStaticBg();
+      }
+    }, 1200);
+
     window.addEventListener('load', ensureBgVideoPlays);
     document.addEventListener('touchstart', ensureBgVideoPlays, { once: true, passive: true });
     document.addEventListener('click', ensureBgVideoPlays, { once: true });
