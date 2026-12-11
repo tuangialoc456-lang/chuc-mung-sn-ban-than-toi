@@ -25,29 +25,20 @@
       padding: 20px;
     }
 
-    /* Lớp nền cố định hỗ trợ ảnh động (.gif, .webp) và ảnh tĩnh (.png) chuẩn trên cả iPhone lẫn PC */
-    #bg-layer {
+    /* Ảnh nền tĩnh bg.jpg luôn nằm sẵn bên dưới để Messenger / iPhone Low Power Mode không bao giờ bị đen màn hình */
+    #bg-static {
       position: fixed;
       inset: 0;
       width: 100vw;
       height: 100vh;
       height: 100dvh;
-      background-color: #121324;
-      background-image:
-        url("bg.gif"),
-        url("bg.GIF"),
-        url("bg.webp"),
-        url("bg.png"),
-        url("bg.PNG"),
-        linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #2a1b3d 100%);
-      background-position: center center;
-      background-size: cover;
-      background-repeat: no-repeat;
+      object-fit: cover;
+      object-position: center center;
       z-index: -3;
       pointer-events: none;
     }
 
-    /* Video nền động nếu dùng file bg.mp4 (tự xóa nếu không có file để không che bg.gif / bg.png) */
+    /* Video nền động bg.mp4 */
     #bg-video {
       position: fixed;
       inset: 0;
@@ -58,6 +49,14 @@
       object-position: center center;
       z-index: -2;
       pointer-events: none;
+    }
+
+    /* Căn lại điểm lấy nét trên màn hình dọc điện thoại để bắt trọn mặt Raiden Shogun */
+    @media (max-width: 768px) {
+      #bg-static,
+      #bg-video {
+        object-position: 65% center;
+      }
     }
 
     /* Lớp phủ mờ nhẹ giúp chữ luôn nổi bật */
@@ -513,10 +512,10 @@
 </head>
 <body>
 
-  <!-- Lớp nền động (.gif / .webp) và ảnh tĩnh (.png) -->
-  <div id="bg-layer"></div>
+  <!-- Ảnh tĩnh bg.jpg đang có trên repo của cậu -->
+  <img id="bg-static" src="bg.jpg" alt="" onerror="this.style.display='none'" />
 
-  <!-- Video nền động nếu dùng bg.mp4 -->
+  <!-- Video nền động bg.mp4 đang có trên repo của cậu -->
   <video
     id="bg-video"
     src="bg.mp4"
@@ -526,6 +525,7 @@
     playsinline
     webkit-playsinline
     preload="auto"
+    onerror="this.style.display='none'"
   ></video>
   <div id="bg-overlay"></div>
 
@@ -598,23 +598,19 @@
   </div>
 
   <script>
-    // Xử lý video nền: nếu không có file bg.mp4 hoặc bị trình duyệt chặn thì gỡ video để hiện bg.gif / bg.png
     const bgVideo = document.getElementById('bg-video');
-    if (bgVideo) {
-      bgVideo.addEventListener('error', () => bgVideo.remove());
-      fetch('bg.mp4', { method: 'HEAD' })
-        .then(res => { if (!res.ok) bgVideo.remove(); })
-        .catch(() => bgVideo.remove());
-    }
-
     function ensureBgVideoPlays() {
-      if (!bgVideo || !document.body.contains(bgVideo)) return;
+      if (!bgVideo || bgVideo.style.display === 'none') return;
       bgVideo.muted = true;
       const playPromise = bgVideo.play();
       if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {});
+        playPromise.catch(() => {
+          // Nếu trình duyệt trong app chặn phát video (như Messenger/Low Power Mode), tự ẩn video để lộ ảnh bg.jpg sắc nét bên dưới
+          bgVideo.style.display = 'none';
+        });
       }
     }
+    window.addEventListener('load', ensureBgVideoPlays);
     document.addEventListener('touchstart', ensureBgVideoPlays, { once: true, passive: true });
     document.addEventListener('click', ensureBgVideoPlays, { once: true });
 
