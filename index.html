@@ -18,11 +18,6 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      /* Dự phòng nếu điện thoại chặn video: tự lấy bg.gif -> bg.jpg */
-      background:
-        url("bg.gif") center / cover no-repeat fixed,
-        url("bg.jpg") center / cover no-repeat fixed,
-        linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #2a1b3d 100%);
       font-family: 'Quicksand', sans-serif;
       color: #fff;
       overflow-x: hidden;
@@ -30,7 +25,29 @@
       padding: 20px;
     }
 
-    /* Video nền động trên máy tính */
+    /* Lớp nền cố định hỗ trợ ảnh động (.gif, .webp) và ảnh tĩnh (.png) chuẩn trên cả iPhone lẫn PC */
+    #bg-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background-color: #121324;
+      background-image:
+        url("bg.gif"),
+        url("bg.GIF"),
+        url("bg.webp"),
+        url("bg.png"),
+        url("bg.PNG"),
+        linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #2a1b3d 100%);
+      background-position: center center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      z-index: -3;
+      pointer-events: none;
+    }
+
+    /* Video nền động nếu dùng file bg.mp4 (tự xóa nếu không có file để không che bg.gif / bg.png) */
     #bg-video {
       position: fixed;
       inset: 0;
@@ -43,21 +60,11 @@
       pointer-events: none;
     }
 
-    /* Căn lại điểm lấy nét trên màn hình dọc điện thoại để không cắt mất mặt Raiden Shogun */
-    @media (max-width: 768px) {
-      body {
-        background-position: 68% center;
-      }
-      #bg-video {
-        object-position: 68% center;
-      }
-    }
-
-    /* Lớp phủ cực nhẹ để giữ độ nét nền mà chữ vẫn nổi */
+    /* Lớp phủ mờ nhẹ giúp chữ luôn nổi bật */
     #bg-overlay {
       position: fixed;
       inset: 0;
-      background: linear-gradient(rgba(10, 12, 24, 0.2), rgba(16, 14, 32, 0.34));
+      background: linear-gradient(rgba(10, 12, 24, 0.22), rgba(16, 14, 32, 0.36));
       z-index: -1;
       pointer-events: none;
     }
@@ -506,18 +513,19 @@
 </head>
 <body>
 
-  <!-- Video nền động -->
+  <!-- Lớp nền động (.gif / .webp) và ảnh tĩnh (.png) -->
+  <div id="bg-layer"></div>
+
+  <!-- Video nền động nếu dùng bg.mp4 -->
   <video
     id="bg-video"
     src="bg.mp4"
-    poster="bg.jpg"
     autoplay
     loop
     muted
     playsinline
     webkit-playsinline
     preload="auto"
-    onerror="this.style.display='none'"
   ></video>
   <div id="bg-overlay"></div>
 
@@ -590,9 +598,17 @@
   </div>
 
   <script>
+    // Xử lý video nền: nếu không có file bg.mp4 hoặc bị trình duyệt chặn thì gỡ video để hiện bg.gif / bg.png
     const bgVideo = document.getElementById('bg-video');
+    if (bgVideo) {
+      bgVideo.addEventListener('error', () => bgVideo.remove());
+      fetch('bg.mp4', { method: 'HEAD' })
+        .then(res => { if (!res.ok) bgVideo.remove(); })
+        .catch(() => bgVideo.remove());
+    }
+
     function ensureBgVideoPlays() {
-      if (!bgVideo || bgVideo.style.display === 'none') return;
+      if (!bgVideo || !document.body.contains(bgVideo)) return;
       bgVideo.muted = true;
       const playPromise = bgVideo.play();
       if (playPromise && typeof playPromise.catch === 'function') {
